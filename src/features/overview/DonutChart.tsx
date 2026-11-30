@@ -1,18 +1,17 @@
 import { type CSSProperties, useId } from 'react';
-import type { SplitKind } from '../../domain/income-split';
 import styles from './DonutChart.module.css';
 import { donutDashes } from './donut-model';
 
 export interface DonutSlice {
-  kind: SplitKind;
+  key: string;
+  /** Kategoriefarbe aus den Daten oder ein Token (`var(--…)`). */
+  color: string;
   /** Nur für die Winkel; Näherung genügt. */
   value: number;
 }
 
 interface Props {
   slices: readonly DonutSlice[];
-  /** Ausgaben über den Einnahmen als Anteil am Kreis (0 bis 100); zeichnet einen Amber-Bogen außen. */
-  overflowPercent?: number | null;
   /** Vollständiger Satz für Screenreader. */
   label: string;
   size?: number;
@@ -20,8 +19,8 @@ interface Props {
 
 const GAP = 2;
 
-/** Ring aus Tokenfarben (--seg-*), 2-px-Lücken, optional Überlauf-Bogen außen. Sweep nur ohne reduzierte Bewegung. */
-export function DonutChart({ slices, overflowPercent = null, label, size = 96 }: Props) {
+/** Ring mit 2-px-Lücken zwischen den Segmenten. Sweep nur ohne reduzierte Bewegung. */
+export function DonutChart({ slices, label, size = 96 }: Props) {
   const maskId = `donut-${useId().replace(/\W/g, '')}`;
   const r = 34;
   const stroke = 14;
@@ -31,9 +30,6 @@ export function DonutChart({ slices, overflowPercent = null, label, size = 96 }:
     c,
     GAP,
   );
-  const rOut = 45;
-  const cOut = 2 * Math.PI * rOut;
-  const over = overflowPercent ? Math.min(100, Math.max(0, overflowPercent)) : 0;
   return (
     <svg
       viewBox="0 0 100 100"
@@ -65,12 +61,12 @@ export function DonutChart({ slices, overflowPercent = null, label, size = 96 }:
           if (!d || d.len <= 0) return null;
           return (
             <circle
-              key={s.kind}
-              className={styles[s.kind]}
+              key={s.key}
               cx="50"
               cy="50"
               r={r}
               fill="none"
+              style={{ stroke: s.color }}
               strokeWidth={stroke}
               strokeDasharray={`${d.len} ${c - d.len}`}
               strokeDashoffset={d.offset}
@@ -79,19 +75,6 @@ export function DonutChart({ slices, overflowPercent = null, label, size = 96 }:
           );
         })}
       </g>
-      {over > 0 ? (
-        <circle
-          className={styles.overflow}
-          cx="50"
-          cy="50"
-          r={rOut}
-          fill="none"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray={`${Math.max(1, (over / 100) * cOut)} ${cOut}`}
-          transform="rotate(-90 50 50)"
-        />
-      ) : null}
     </svg>
   );
 }

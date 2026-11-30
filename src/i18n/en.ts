@@ -174,7 +174,6 @@ export const en: Record<MessageKey, string> = {
   'overview.daysLeft.one': '1 day left',
   'overview.perDay': 'Possible per day',
   'overview.unbudgeted': 'Unbudgeted',
-  'overview.income': 'Income',
   'overview.budgets': 'Budgets',
   'overview.allBudgets': 'All ({count})',
   'overview.recent': 'Recent entries',

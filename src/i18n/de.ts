@@ -175,7 +175,6 @@ export const de = {
   'overview.daysLeft.one': 'noch 1 Tag',
   'overview.perDay': 'Pro Tag möglich',
   'overview.unbudgeted': 'Ohne Budget',
-  'overview.income': 'Einkommen',
   'overview.budgets': 'Budgets',
   'overview.allBudgets': 'Alle ({count})',
   'overview.recent': 'Letzte Einträge',

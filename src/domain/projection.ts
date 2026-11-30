@@ -18,7 +18,7 @@ import { addDays, addMonths, daysBetween, daysInMonth, occurrences, roundDiv } f
 // Monatliche Cash-Flow-Projektion bis zum Ende des Haushaltszeitraums.
 // - Monate: jeder Kalendermonat von periodStart bis monthOf(periodEnd); kind: vor/in/nach heute.
 // - Ist-Teil je Monat: alle Daten im Monat UND im Zeitraum (auch nach heute).
-//   Eine Fixkosten-Fälligkeit zählt genau einmal (wie income-split): Eintrag vorhanden und nicht gelöscht
+//   Eine Fixkosten-Fälligkeit zählt genau einmal: Eintrag vorhanden und nicht gelöscht
 //   → zählt der Eintrag; sonst die Fälligkeit, außer sie ist durch einen verwaisten Eintrag abgedeckt.
 // - Prognose-Teil: nur Tage nach heute; je Kategorie Mittelwert × Regler × Tage / Tage im Monat.
 // - EUR ohne Kurs zählt 0. Jede EUR-Umrechnung oder ein fehlender Kurs setzt `approximate`.
