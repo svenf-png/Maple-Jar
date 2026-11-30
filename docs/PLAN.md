@@ -58,7 +58,7 @@ Gebaut wird eine offline-fähige PWA als gemeinsames Haushaltsbuch für zwei Per
 
 - Postgres mit Row Level Security (RLS) ist die Zugriffsgrenze: Nur Mitglieder des Haushalts lesen und schreiben, Ereignisse sind append-only. Die Registrierung ist im Projekt deaktiviert, die zwei Konten legt der Nutzer im Dashboard an.
 - Aufrufe direkt aus dem Browser über die REST-API des Projekts (PostgREST) und die Auth-API. Die Projekt-URL und der öffentliche Schlüssel werden zur Laufzeit eingegeben.
-- **Pausierung (Free-Plan):** Projekte mit geringer Aktivität über 7 Tage werden pausiert, **nicht gelöscht**. Nach der aktuellen Doku sind pausierte Projekte bis zu 1 Jahr wiederherstellbar (ältere Angabe: 90 Tage), danach nur noch als Backup-Download. Gegenmaßnahmen: geplanter Ping per GitHub Actions (`keepalive.yml`), JSON-Export in den Einstellungen, auf Wunsch bezahlter Plan (wird nie pausiert). Welche Anfrage als Aktivität zählt, wird in M2 gegen die Doku geprüft.
+- **Pausierung (Free-Plan):** Projekte mit geringer Aktivität über 7 Tage werden pausiert, **nicht gelöscht**. Nach der aktuellen Doku sind pausierte Projekte bis zu 1 Jahr wiederherstellbar (ältere Angabe: 90 Tage), danach nur noch als Backup-Download. Gegenmaßnahmen: geplanter Ping per GitHub Actions (`keepalive.yml`), JSON-Export in den Einstellungen, auf Wunsch bezahlter Plan (wird nie pausiert). Ein reines `select 1` hat das Projekt nicht aktiv gehalten; seit Migration 0003 schreibt der tägliche Ping einen Herzschlag in `keepalive_heartbeat` (siehe `supabase/README.md`).
 - Die Ereignisse und die Änderungshistorie der Datenbank sind das Backup. Zusätzlich exportiert die App auf Wunsch alle Ereignisse als JSON.
 
 ### Wechselkurse

@@ -1,15 +1,16 @@
 name: keepalive
 
 # Hält das Supabase-Projekt aktiv, damit es im Free-Plan nicht wegen Inaktivität pausiert wird.
-# Ruft die RPC-Funktion public.keepalive() auf, nicht eine Tabelle: Die Anonymrolle hat auf Tabellen keine
-# Rechte (Anfrage wird mit 401 abgewiesen). Voraussetzung: Migration 0002_keepalive.sql ist im Projekt
+# Ruft die RPC-Funktion public.keepalive() auf (schreibt seit Migration 0003 einen Herzschlag), nicht eine Tabelle: Die Anonymrolle hat auf Tabellen keine
+# Rechte (Anfrage wird mit 401 abgewiesen). Voraussetzung: Migrationen 0002 und 0003 sind im Projekt
 # eingespielt. Geplante Läufe starten nur auf dem Default-Branch.
 # URL und öffentlicher Schlüssel kommen ausschließlich aus Repository-Secrets (nie aus dem Repo).
 # Hinweis: GitHub kann geplante Workflows in Repos ohne Aktivität nach 60 Tagen deaktivieren.
 
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    # Täglich: Supabase pausiert Free-Projekte nach einer Woche mit zu wenig Datenbank-Aktivität.
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -27,7 +28,7 @@ jobs:
             echo "Secrets SUPABASE_URL und SUPABASE_ANON_KEY sind nicht gesetzt. Nichts zu tun."
             exit 0
           fi
-          # Aufruf der Funktion public.keepalive() (RPC). Sie liest keine Daten und ist als einzige
+          # Aufruf der Funktion public.keepalive() (RPC). Sie schreibt nur den Herzschlag und ist als einzige
           # Funktion für die Anonymrolle freigegeben. Gezeigt werden nur Statuscode sowie code und
           # message der Fehlerantwort, nie Header, URL oder Schlüssel.
           body=$(mktemp)

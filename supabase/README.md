@@ -18,7 +18,8 @@ Dashboard bzw. zur Laufzeit in der App eingegeben.
    ablehnt, eine andere neutrale Domain wählen und `ADDRESS_DOMAIN` entsprechend ändern (vor dem ersten Verbinden).
 4. **SQL einspielen:** SQL Editor, Inhalt von `supabase/migrations/0001_init.sql` einfügen und ausführen. Alternativ
    per Supabase CLI (`supabase db push`), falls du die CLI nutzt.
-   Danach `supabase/migrations/0002_keepalive.sql` auf dieselbe Weise einspielen (Keepalive-Funktion, siehe unten).
+   Danach `supabase/migrations/0002_keepalive.sql` und `0003_keepalive_heartbeat.sql` auf dieselbe Weise einspielen
+   (Keepalive, siehe unten).
 5. **RLS-Prüfung** (siehe unten), bevor du die App verbindest.
 6. **URL und öffentlicher Schlüssel:** Project Settings, Data API bzw. API Keys. Kopiere die Projekt-URL
    (`https://<projekt>.supabase.co`) und den öffentlichen Schlüssel (anon bzw. publishable). **Nie** den geheimen
@@ -37,7 +38,8 @@ Dashboard bzw. zur Laufzeit in der App eingegeben.
 | `setup_household(...)`, `join_household(...)` | `security definer` mit leerem `search_path`, einzige Wege, `household`/`members` zu beschreiben |
 | `household_status()` | Zustand (existiert / Anzahl / bin ich Mitglied) für Konten, die noch nicht Mitglied sind |
 | `is_member()` | Hilfsfunktion für die Richtlinien |
-| `keepalive()` | Migration 0002: gibt nur `1` zurück, liest nichts; als einzige Funktion auch für `anon` ausführbar |
+| `keepalive()` | Migration 0002/0003: schreibt den Herzschlag in `keepalive_heartbeat`, gibt `1` zurück; als einzige Funktion auch für `anon` ausführbar |
+| `keepalive_heartbeat` | Migration 0003: eine Zeile mit Zeitstempel, RLS aktiv, keine Rechte für `anon`/`authenticated` |
 
 Zugriffsregeln: RLS ist auf allen Tabellen aktiv. Lesen und Anhängen (`events`) nur für Mitglieder, beim Anhängen muss
 `author` das eigene Konto sein. Es gibt weder Rechte noch Richtlinien für `update`/`delete` auf `events`. Die Anonymrolle
@@ -86,9 +88,17 @@ Von Hand (App oder REST, jeweils mit dem öffentlichen Schlüssel):
 
 ## Keepalive
 
-`.github/workflows/keepalive.yml` ruft alle drei Tage (`cron: '17 6 */3 * *'`) per `POST /rest/v1/rpc/keepalive` die
-Funktion `public.keepalive()` (Migration 0002) auf, damit das Free-Plan-Projekt nicht wegen Inaktivität pausiert wird.
-Ein Tabellenzugriff wäre für `anon` mit 401 abgewiesen worden. Voraussetzung ist, dass 0002 im Projekt eingespielt ist.
+`.github/workflows/keepalive.yml` ruft täglich (`cron: '17 6 * * *'`) per `POST /rest/v1/rpc/keepalive` die
+Funktion `public.keepalive()` auf, damit das Free-Plan-Projekt nicht wegen Inaktivität pausiert wird.
+Ein Tabellenzugriff wäre für `anon` mit 401 abgewiesen worden. Voraussetzung ist, dass 0002 und 0003 im Projekt
+eingespielt sind.
+
+Seit Migration 0003 schreibt `keepalive()` bei jedem Aufruf einen Zeitstempel in `keepalive_heartbeat` (eine Zeile,
+RLS aktiv, keine Rechte für `anon`/`authenticated`). Grund: Die Version aus 0002 gab nur `select 1` zurück. Das
+Projekt wurde trotz erfolgreicher Aufrufe pausiert. Die Supabase-Doku nennt als Kriterium zu wenig Datenbank-Aktivität
+innerhalb einer Woche; was genau als genug zählt, ist dort nicht beschrieben (ungeprüft, ob ein Schreibzugriff am Tag
+reicht). Kontrolle nach dem Einspielen: `select beat_at from public.keepalive_heartbeat;` im SQL Editor zeigt den
+letzten Aufruf.
 Kontrollschritt nach dem Einspielen (SQL Editor), erwartet: nur `keepalive` mit `true` in der Spalte `anon_execute`:
 
 ```sql
@@ -100,6 +110,6 @@ where n.nspname = 'public' order by p.proname;
 Bei Netzfehlern gibt der Job nur den curl-Exitcode aus (die Fehlermeldung enthielte den Host).
 Secrets (Repository-Einstellungen): `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Fehlen sie, tut der Job nichts. Geplante Läufe
 starten nur auf dem Default-Branch. Bei Fehlern gibt der Job Statuscode sowie `code` und `message` der Antwort aus.
-Nach dem Einspielen von 0002 einmal manuell starten (Actions, keepalive, Run workflow). Ob ein solcher Aufruf als
-Aktivität zählt, ist ungeprüft: nach einer Woche kontrollieren, ob das Projekt aktiv bleibt. GitHub kann geplante
+Nach dem Einspielen von 0003 einmal manuell starten (Actions, keepalive, Run workflow) und den Zeitstempel prüfen.
+Ein pausiertes Projekt ist per DNS nicht erreichbar; der Job meldet dann curl-Exitcode 6. GitHub kann geplante
 Workflows in Repos ohne Aktivität nach 60 Tagen automatisch deaktivieren.
