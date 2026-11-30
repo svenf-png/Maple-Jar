@@ -10,9 +10,11 @@ import {
   type ProfileInput,
   type PulledEvent,
   RateLimitError,
+  type RequestStep,
   ServerError,
   type Session,
   type SyncTransport,
+  TransportError,
   type WireEvent,
 } from './sync-transport';
 import { syntheticAddress } from './synthetic-address';
@@ -38,6 +40,16 @@ interface RequestOptions {
   headers?: Record<string, string>;
   /** false: nur apikey, kein Zugriffstoken (Auth-Endpunkte, Keep-Alive). */
   auth?: boolean;
+}
+
+/** Ordnet Transportfehler ihrer Anfrage zu. Ein schon gesetzter Schritt (z. B. `refresh`) bleibt erhalten. */
+async function at<T>(step: RequestStep, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    if (err instanceof TransportError && err.step === null) err.step = step;
+    throw err;
+  }
 }
 
 const asRecord = (v: unknown): Record<string, unknown> =>
@@ -83,7 +95,7 @@ export class SupabaseTransport implements SyncTransport {
         credentials: 'omit',
       });
     } catch {
-      throw new NetworkError();
+      throw new NetworkError(controller.signal.aborted ? 'timeout' : 'fetch');
     } finally {
       clearTimeout(timer);
     }
@@ -143,7 +155,11 @@ export class SupabaseTransport implements SyncTransport {
     return { accessToken, refreshToken, userId };
   }
 
-  async signIn(username: string, password: string): Promise<Session> {
+  signIn(username: string, password: string): Promise<Session> {
+    return at('signIn', () => this.#signIn(username, password));
+  }
+
+  async #signIn(username: string, password: string): Promise<Session> {
     const res = await this.#send(
       '/auth/v1/token?grant_type=password',
       { method: 'POST', body: { email: syntheticAddress(username), password } },
@@ -156,7 +172,7 @@ export class SupabaseTransport implements SyncTransport {
 
   refresh(): Promise<Session> {
     // Parallele Aufrufe teilen sich einen Refresh, sonst verbrauchen sie sich gegenseitig.
-    this.#refreshing ??= this.#doRefresh().finally(() => {
+    this.#refreshing ??= at('refresh', () => this.#doRefresh()).finally(() => {
       this.#refreshing = null;
     });
     return this.#refreshing;
@@ -175,7 +191,11 @@ export class SupabaseTransport implements SyncTransport {
     return this.#adopt(res);
   }
 
-  async getStatus(): Promise<HouseholdStatus> {
+  getStatus(): Promise<HouseholdStatus> {
+    return at('status', () => this.#getStatus());
+  }
+
+  async #getStatus(): Promise<HouseholdStatus> {
     const res = await this.#authed('/rest/v1/rpc/household_status', { method: 'POST', body: {} });
     const body = asRecord(await this.#json(res));
     if (
@@ -188,7 +208,11 @@ export class SupabaseTransport implements SyncTransport {
     return { exists: body.exists, memberCount: body.memberCount, isMember: body.isMember };
   }
 
-  async getHousehold(): Promise<HouseholdRow | null> {
+  getHousehold(): Promise<HouseholdRow | null> {
+    return at('household', () => this.#getHousehold());
+  }
+
+  async #getHousehold(): Promise<HouseholdRow | null> {
     const hRes = await this.#authed('/rest/v1/household?select=*');
     const rows: unknown = await this.#json(hRes);
     if (!Array.isArray(rows)) throw new ServerError(hRes.status);
@@ -235,35 +259,43 @@ export class SupabaseTransport implements SyncTransport {
 
   async createHousehold(input: HouseholdInput): Promise<HouseholdRow> {
     const s = input.settings;
-    await this.#authed('/rest/v1/rpc/setup_household', {
-      method: 'POST',
-      body: {
-        p_name: s.name,
-        p_place_label: s.placeLabel,
-        p_period_start: s.periodStart,
-        p_period_end: s.periodEnd,
-        p_fx_provider: s.fxProvider,
-        p_display_name: input.displayName,
-        p_color: input.color,
-        p_locale: input.locale,
-      },
-    });
+    await at('setup', () =>
+      this.#authed('/rest/v1/rpc/setup_household', {
+        method: 'POST',
+        body: {
+          p_name: s.name,
+          p_place_label: s.placeLabel,
+          p_period_start: s.periodStart,
+          p_period_end: s.periodEnd,
+          p_fx_provider: s.fxProvider,
+          p_display_name: input.displayName,
+          p_color: input.color,
+          p_locale: input.locale,
+        },
+      }),
+    );
     return this.#requireHousehold();
   }
 
   async joinHousehold(profile: ProfileInput): Promise<HouseholdRow> {
-    await this.#authed('/rest/v1/rpc/join_household', {
-      method: 'POST',
-      body: {
-        p_display_name: profile.displayName,
-        p_color: profile.color,
-        p_locale: profile.locale,
-      },
-    });
+    await at('join', () =>
+      this.#authed('/rest/v1/rpc/join_household', {
+        method: 'POST',
+        body: {
+          p_display_name: profile.displayName,
+          p_color: profile.color,
+          p_locale: profile.locale,
+        },
+      }),
+    );
     return this.#requireHousehold();
   }
 
-  async pushEvents(events: WireEvent[]): Promise<void> {
+  pushEvents(events: WireEvent[]): Promise<void> {
+    return at('push', () => this.#pushEvents(events));
+  }
+
+  async #pushEvents(events: WireEvent[]): Promise<void> {
     if (events.length === 0) return;
     // ignore-duplicates entspricht ON CONFLICT DO NOTHING: Wiederholen ist immer sicher.
     await this.#authed('/rest/v1/events?on_conflict=id', {
@@ -284,7 +316,11 @@ export class SupabaseTransport implements SyncTransport {
     });
   }
 
-  async pullEvents(afterSeq: number, limit: number): Promise<PulledEvent[]> {
+  pullEvents(afterSeq: number, limit: number): Promise<PulledEvent[]> {
+    return at('pull', () => this.#pullEvents(afterSeq, limit));
+  }
+
+  async #pullEvents(afterSeq: number, limit: number): Promise<PulledEvent[]> {
     const q = `select=*&seq=gt.${Math.trunc(afterSeq)}&order=seq.asc&limit=${Math.trunc(limit)}`;
     const res = await this.#authed(`/rest/v1/events?${q}`);
     const rows: unknown = await this.#json(res);
@@ -309,7 +345,11 @@ export class SupabaseTransport implements SyncTransport {
     });
   }
 
-  async keepAlive(): Promise<void> {
+  keepAlive(): Promise<void> {
+    return at('keepAlive', () => this.#keepAlive());
+  }
+
+  async #keepAlive(): Promise<void> {
     // Lesender Aufruf ohne Anmeldung; RLS liefert leer, die Datenbank wird trotzdem angefragt.
     const res = await this.#send('/rest/v1/household?select=id&limit=1', {}, null);
     if (!res.ok) throw SupabaseTransport.#statusError(res);

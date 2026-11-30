@@ -14,6 +14,18 @@ import { ADDRESS_DOMAIN } from './synthetic-address';
 
 const ORIGIN = 'https://unit-test.supabase.co';
 const ANON = 'anon-key-unit-test';
+const wire = () => ({
+  v: 1,
+  id: '00000000-0000-4000-8000-000000000001',
+  hlc: 'h',
+  device: 'd',
+  author: '00000000-0000-4000-8000-0000000000a1',
+  entity: 'category',
+  rowId: 'r',
+  op: 'delete',
+  base: [],
+});
+
 const USER = {
   username: 'person-a',
   password: 'geheim-passwort-1',
@@ -195,7 +207,42 @@ describe('Fehlerzuordnung', () => {
           );
         }),
     });
-    await expect(slow.pullEvents(0, 10)).rejects.toBeInstanceOf(NetworkError);
+    const err = await slow.pullEvents(0, 10).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NetworkError);
+    expect((err as NetworkError).reason).toBe('timeout');
+    expect((err as NetworkError).step).toBe('pull');
+  });
+
+  it('Fehler nennen Schritt und Ursache, nie URL oder Körper', async () => {
+    const { fake, t } = await signedIn();
+    fake.control.offline = true;
+    const net = await t.pushEvents([wire()]).catch((e: unknown) => e);
+    expect(net).toBeInstanceOf(NetworkError);
+    expect((net as NetworkError).reason).toBe('fetch');
+    expect((net as NetworkError).step).toBe('push');
+    expect(String(net)).not.toContain(ORIGIN);
+    fake.control.offline = false;
+    fake.control.failWith.push([503, { message: 'secret-body-text' }]);
+    const srv = await t.getStatus().catch((e: unknown) => e);
+    expect(srv).toBeInstanceOf(ServerError);
+    expect((srv as ServerError).status).toBe(503);
+    expect((srv as ServerError).step).toBe('status');
+    expect(JSON.stringify(srv)).not.toContain('secret-body-text');
+  });
+
+  it('ein Netzfehler beim Erneuern nennt den Schritt refresh', async () => {
+    const refreshFails = new SupabaseTransport({
+      projectUrl: ORIGIN,
+      anonKey: ANON,
+      tokens: { accessToken: 'x', refreshToken: 'y' },
+      fetchImpl: async (url) => {
+        if (String(url).includes('grant_type=refresh_token')) throw new TypeError('Load failed');
+        return new Response('{}', { status: 401 });
+      },
+    });
+    const err = await refreshFails.pullEvents(0, 10).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NetworkError);
+    expect((err as NetworkError).step).toBe('refresh');
   });
 });
 
