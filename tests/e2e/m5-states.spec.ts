@@ -80,6 +80,31 @@ test('Offline mit wartendem Eintrag, Wartet auf Sync, Rückkehr online', async (
     .toBe(true);
 });
 
+test('Anfrage ohne Antwort: Offline antippbar, Diagnose nennt Schritt und Ursache', async ({
+  browser,
+}) => {
+  const { context, page, server } = await startDevice(browser);
+  // Wie ein nicht auflösbarer Name: das Gerät ist online, aber fetch scheitert ohne Antwort.
+  const abort = (r: Route) => r.abort('namenotresolved');
+  await context.route(`${PROJECT_URL}/**`, abort);
+  await captureEntry(page, { amount: '7,00', category: 'Lebensmittel', merchant: 'Café B' });
+  await go(page, '#/');
+  const pill = page.getByRole('button', { name: 'Offline · 1 warten auf Sync' });
+  await expect(pill).toBeVisible({ timeout: 20_000 });
+
+  await go(page, '#/einstellungen');
+  await expect(
+    page.getByText('Senden: Anfrage ohne Antwort (Netz, Name oder Sperre)'),
+  ).toBeVisible();
+
+  await context.unroute(`${PROJECT_URL}/**`, abort);
+  await page.getByRole('button', { name: 'Jetzt synchronisieren' }).click();
+  await expect
+    .poll(() => server.events.some((e) => e.entity === 'entry'), { timeout: 20_000 })
+    .toBe(true);
+  await expect(page.getByRole('button', { name: 'Synchronisiert' })).toBeVisible();
+});
+
 test('Sync gestört zeigt Erneut versuchen und stellt den Sync wieder her', async ({ browser }) => {
   const { context, page } = await startDevice(browser);
   const handler = (r: Route) =>
