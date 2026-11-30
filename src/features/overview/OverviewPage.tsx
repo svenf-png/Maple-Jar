@@ -1,12 +1,19 @@
 import { Link } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import { usePendingRows } from '../../data/pending';
-import { useBudgets, useCategories, useEntries, useFixedCosts } from '../../data/repos';
+import { useBudgets, useCategories, useEntries, useFixedCosts, useIncomes } from '../../data/repos';
 import { useReadySession } from '../../data/use-session';
 import { monthSummary } from '../../domain/budget';
 import { categorySplit } from '../../domain/category-split';
 import { monthOf } from '../../domain/model';
-import { formatMoney, formatMoneyShort, formatMoneySplit, formatMonth } from '../../i18n/format';
+import { type MonthIncome, monthIncome } from '../../domain/month-income';
+import {
+  formatApprox,
+  formatMoney,
+  formatMoneyShort,
+  formatMoneySplit,
+  formatMonth,
+} from '../../i18n/format';
 import { getLocale, type Locale, t, useLang } from '../../i18n/t';
 import { CheckIcon, WarnIcon } from '../../icons/ui-icons';
 import { useEntryRate } from '../../platform/use-fx';
@@ -45,6 +52,20 @@ function HeroAmount({
   );
 }
 
+/** Einkommen des Monats bis heute: bewusst unauffällig, als Zeile wie „Pro Tag möglich“. */
+function IncomeRow({ income, locale }: { income: MonthIncome; locale: Locale }) {
+  if (income.cadMinor <= 0n) return null;
+  const text = formatMoney(income.cadMinor, 'CAD', locale);
+  return (
+    <div className={`${styles.perDay} ${styles.rowBetween}`}>
+      <span className={styles.muted}>{t('overview.income')}</span>
+      <span className={`${styles.muted} num`}>
+        {income.approximate ? formatApprox(text) : text}
+      </span>
+    </div>
+  );
+}
+
 export function OverviewPage() {
   useLang();
   const locale = getLocale();
@@ -58,6 +79,7 @@ export function OverviewPage() {
   const fixedCosts = useFixedCosts();
   const provider = household.settings.fxProvider;
   const todayRate = useEntryRate('EUR', today, provider).rate;
+  const income = monthIncome(useIncomes(), today, todayRate);
   const month = monthOf(today);
   const split = categorySplit({ categories, budgets, entries, month });
   const showSplit = split.totalCadMinor > 0n;
@@ -165,6 +187,7 @@ export function OverviewPage() {
                   </strong>
                 </div>
               ) : null}
+              <IncomeRow income={income} locale={locale} />
               {showSplit ? (
                 <div className={styles.perDay}>
                   <span className={styles.muted}>{t('donut.title')}</span>
@@ -181,6 +204,7 @@ export function OverviewPage() {
                 <CategoryDonutChart split={split} />
               </div>
               <CategoryLegend split={split} />
+              <IncomeRow income={income} locale={locale} />
             </section>
           </Card>
         ) : null}
