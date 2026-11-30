@@ -100,3 +100,44 @@ export function sortEntries(
     (a, b) => sign * primary(a, b) || sign * (cmpText(a.hlc, b.hlc) || cmpText(a.id, b.id)),
   );
 }
+
+export interface CategoryTotal {
+  categoryId: string;
+  /** Summe in CAD-Minor (Fremdwährung über den gespeicherten Kurs, wie überall im Verlauf). */
+  total: bigint;
+  count: number;
+  /** Anteil an der Gesamtsumme in ganzen Prozent (abgerundet), 0 bei Summe ≤ 0. */
+  pct: number;
+}
+
+export interface CategoryTotals {
+  rows: CategoryTotal[];
+  total: bigint;
+  count: number;
+}
+
+/**
+ * Summen je Kategorie für die angezeigten Einträge (gelöschte zählen nicht), absteigend nach Summe;
+ * Gleichstand nach Kategorie-ID, damit die Reihenfolge stabil bleibt.
+ */
+export function totalsByCategory(entries: readonly Entry[]): CategoryTotals {
+  const map = new Map<string, CategoryTotal>();
+  let total = 0n;
+  let count = 0;
+  for (const e of entries) {
+    if (e.deleted) continue;
+    const amount = entryCad(e);
+    const row = map.get(e.categoryId) ?? { categoryId: e.categoryId, total: 0n, count: 0, pct: 0 };
+    row.total += amount;
+    row.count += 1;
+    map.set(e.categoryId, row);
+    total += amount;
+    count += 1;
+  }
+  const rows = [...map.values()].sort(
+    (a, b) =>
+      (a.total < b.total ? 1 : a.total > b.total ? -1 : 0) || cmpText(a.categoryId, b.categoryId),
+  );
+  if (total > 0n) for (const r of rows) r.pct = Number((r.total * 100n) / total);
+  return { rows, total, count };
+}

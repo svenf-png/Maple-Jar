@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoneyShort, formatMoneySplit, formatSignedPercent } from './format';
+import { formatDateTime, formatMoneyShort, formatMoneySplit, formatSignedPercent } from './format';
+
+describe('formatDateTime', () => {
+  it('Tag, Monat und Uhrzeit', () => {
+    const ms = Date.UTC(2026, 10, 30, 14, 5);
+    expect(formatDateTime(ms, 'de-DE', 'UTC')).toBe('30.11., 14:05');
+    expect(formatDateTime(ms, 'en-CA', 'UTC')).toMatch(/11.*30.*02:05/);
+  });
+});
 
 describe('formatSignedPercent', () => {
   it('de: Plus vor positiven Werten, Minus U+2212, geschütztes Leerzeichen vor dem %-Zeichen', () => {

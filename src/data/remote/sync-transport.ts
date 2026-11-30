@@ -57,22 +57,39 @@ export interface SyncTransport {
   keepAlive?(): Promise<void>;
 }
 
+/** Welche Anfrage gescheitert ist (für die Diagnose). Nie URL, Token oder Körper. */
+export type RequestStep =
+  | 'signIn'
+  | 'refresh'
+  | 'status'
+  | 'household'
+  | 'setup'
+  | 'join'
+  | 'push'
+  | 'pull'
+  | 'keepAlive';
+
+/** Gemeinsame Basis der Transportfehler. `step` setzt der Transport, sobald er die Anfrage kennt. */
+export class TransportError extends Error {
+  step: RequestStep | null = null;
+}
+
 // Fehlermeldungen sind fest: nie Token, Schlüssel, URL oder Antwortkörper.
-export class AuthError extends Error {
+export class AuthError extends TransportError {
   override name = 'AuthError';
   constructor() {
     super('Authentication failed');
   }
 }
 
-export class ForbiddenError extends Error {
+export class ForbiddenError extends TransportError {
   override name = 'ForbiddenError';
   constructor() {
     super('Access denied');
   }
 }
 
-export class RateLimitError extends Error {
+export class RateLimitError extends TransportError {
   override name = 'RateLimitError';
   /** Zeitpunkt, ab dem wieder Anfragen möglich sind (oder null, wenn unbekannt). */
   readonly resetAt: Date | null;
@@ -82,14 +99,21 @@ export class RateLimitError extends Error {
   }
 }
 
-export class NetworkError extends Error {
+/**
+ * `fetch` hat keine Antwort geliefert. `reason` `timeout`: eigenes Zeitlimit abgelaufen. `fetch`: die Anfrage selbst ist
+ * gescheitert (kein Netz, Name nicht auflösbar, Verbindung abgebrochen, Antwort ohne CORS-Header). Der Browser
+ * unterscheidet die letzten Fälle bewusst nicht.
+ */
+export class NetworkError extends TransportError {
   override name = 'NetworkError';
-  constructor() {
+  readonly reason: 'fetch' | 'timeout';
+  constructor(reason: 'fetch' | 'timeout' = 'fetch') {
     super('Network unavailable');
+    this.reason = reason;
   }
 }
 
-export class ServerError extends Error {
+export class ServerError extends TransportError {
   override name = 'ServerError';
   /** Nur der Statuscode, nie der Körper. */
   readonly status: number;

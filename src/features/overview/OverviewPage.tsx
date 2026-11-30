@@ -1,12 +1,19 @@
 import { Link } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import { usePendingRows } from '../../data/pending';
-import { useBudgets, useCategories, useEntries, useFixedCosts } from '../../data/repos';
+import { useBudgets, useCategories, useEntries, useFixedCosts, useIncomes } from '../../data/repos';
 import { useReadySession } from '../../data/use-session';
 import { monthSummary } from '../../domain/budget';
-import type { IncomeSplit } from '../../domain/income-split';
+import { categorySplit } from '../../domain/category-split';
 import { monthOf } from '../../domain/model';
-import { formatMoney, formatMoneyShort, formatMoneySplit, formatMonth } from '../../i18n/format';
+import { type MonthIncome, monthIncome } from '../../domain/month-income';
+import {
+  formatApprox,
+  formatMoney,
+  formatMoneyShort,
+  formatMoneySplit,
+  formatMonth,
+} from '../../i18n/format';
 import { getLocale, type Locale, t, useLang } from '../../i18n/t';
 import { CheckIcon, WarnIcon } from '../../icons/ui-icons';
 import { useEntryRate } from '../../platform/use-fx';
@@ -14,13 +21,12 @@ import { useMedia } from '../../platform/use-media';
 import { Card, ProgressBar } from '../../ui';
 import { BudgetRowView } from '../shared/BudgetRowView';
 import { EntryRow } from '../shared/EntryRow';
-import { todayIso } from '../shared/helpers';
+import { historyForCategory, todayIso } from '../shared/helpers';
+import { CategoryDonutChart, CategoryLegend } from './CategoryDonut';
 import { CoachMark } from './CoachMark';
 import { ConflictBanner } from './ConflictBanner';
 import { DueNext } from './DueNext';
-import { hasSplitData } from './donut-model';
 import { GoalCards } from './GoalCards';
-import { IncomeDonutChart, IncomeLegend, useIncomeSplit } from './IncomeDonut';
 import { InstallHint } from './InstallHint';
 import styles from './OverviewPage.module.css';
 
@@ -29,19 +35,15 @@ function HeroAmount({
   minor,
   locale,
   className,
-  approximate = false,
 }: {
   minor: bigint;
   locale: Locale;
   className: string;
-  /** Umgerechneter Betrag: „≈“ davor, wie bei IncomeTotal. */
-  approximate?: boolean;
 }) {
   const { amount, symbol, symbolFirst, sign } = formatMoneySplit(minor, 'CAD', locale);
   const cur = <span className={styles.bigCur}>{symbol}</span>;
   return (
     <div className={`${className} num`}>
-      {approximate ? <span className={styles.bigCur}>≈</span> : null}
       {sign ? <span>{sign}</span> : null}
       {symbolFirst ? cur : null}
       <span>{amount}</span>
@@ -50,24 +52,17 @@ function HeroAmount({
   );
 }
 
-/** Einkommen des Monats oben in der Hero-Karte: Betrag, Donut und Legende. */
-function IncomeBlock({ split, locale }: { split: IncomeSplit; locale: Locale }) {
+/** Einkommen des Monats bis heute: bewusst unauffällig, als Zeile wie „Pro Tag möglich“. */
+function IncomeRow({ income, locale }: { income: MonthIncome; locale: Locale }) {
+  if (income.cadMinor <= 0n) return null;
+  const text = formatMoney(income.cadMinor, 'CAD', locale);
   return (
-    <>
-      <div className={styles.heroTop}>
-        <span className={styles.muted}>{t('overview.income')}</span>
-      </div>
-      <div className={styles.heroMain}>
-        <HeroAmount
-          minor={split.incomeCadMinor}
-          locale={locale}
-          className={`${styles.big} ${styles.bigWithChart}`}
-          approximate={split.approximate}
-        />
-        <IncomeDonutChart split={split} />
-      </div>
-      <IncomeLegend split={split} />
-    </>
+    <div className={`${styles.perDay} ${styles.rowBetween}`}>
+      <span className={styles.muted}>{t('overview.income')}</span>
+      <span className={`${styles.muted} num`}>
+        {income.approximate ? formatApprox(text) : text}
+      </span>
+    </div>
   );
 }
 
@@ -84,13 +79,10 @@ export function OverviewPage() {
   const fixedCosts = useFixedCosts();
   const provider = household.settings.fxProvider;
   const todayRate = useEntryRate('EUR', today, provider).rate;
-  const split = useIncomeSplit(entries, today, todayRate);
-  const showSplit = split !== null && hasSplitData(split);
-  // Einkommen nur groß oben zeigen, wenn es eines gibt; ohne Einnahme (Monatsanfang) bleibt der Donut
-  // neben dem Budget und die Legende darunter, ohne „Einkommen 0,00“.
-  const incomeSplit = showSplit && split.mode !== 'noIncome' ? split : null;
-  const splitBelow = showSplit && incomeSplit === null ? split : null;
+  const income = monthIncome(useIncomes(), today, todayRate);
   const month = monthOf(today);
+  const split = categorySplit({ categories, budgets, entries, month });
+  const showSplit = split.totalCadMinor > 0n;
   const live = entries.filter((e) => !e.deleted);
   const summary = monthSummary({ categories, budgets, entries, month, today });
   const recent = [...live]
@@ -149,8 +141,7 @@ export function OverviewPage() {
         {hasBudgets ? (
           <Card className={styles.card}>
             <section className={styles.hero} aria-label={t('overview.available')}>
-              {incomeSplit ? <IncomeBlock split={incomeSplit} locale={locale} /> : null}
-              <div className={`${styles.heroTop} ${incomeSplit ? styles.heroDivider : ''}`}>
+              <div className={styles.heroTop}>
                 <span className={styles.muted}>{t('overview.available')}</span>
                 <span className={`${styles.pill} ${stateWarn ? styles.pillWarn : styles.pillOk}`}>
                   {stateWarn ? <WarnIcon size={14} /> : <CheckIcon size={14} />}
@@ -163,7 +154,7 @@ export function OverviewPage() {
                   locale={locale}
                   className={`${styles.big} ${showSplit ? styles.bigWithChart : ''}`}
                 />
-                {splitBelow ? <IncomeDonutChart split={splitBelow} /> : null}
+                {showSplit ? <CategoryDonutChart split={split} /> : null}
               </div>
               <ProgressBar
                 value={pct}
@@ -196,10 +187,11 @@ export function OverviewPage() {
                   </strong>
                 </div>
               ) : null}
-              {splitBelow ? (
+              <IncomeRow income={income} locale={locale} />
+              {showSplit ? (
                 <div className={styles.perDay}>
                   <span className={styles.muted}>{t('donut.title')}</span>
-                  <IncomeLegend split={splitBelow} />
+                  <CategoryLegend split={split} />
                 </div>
               ) : null}
             </section>
@@ -209,9 +201,10 @@ export function OverviewPage() {
             <section className={styles.hero} aria-label={t('donut.title')}>
               <div className={styles.heroMain}>
                 <span className={styles.donutTitle}>{t('donut.title')}</span>
-                <IncomeDonutChart split={split} />
+                <CategoryDonutChart split={split} />
               </div>
-              <IncomeLegend split={split} />
+              <CategoryLegend split={split} />
+              <IncomeRow income={income} locale={locale} />
             </section>
           </Card>
         ) : null}
@@ -231,7 +224,11 @@ export function OverviewPage() {
             {summary.rows.length > 0 ? (
               <Card className={styles.list}>
                 {summary.rows.slice(0, 5).map((row) => (
-                  <BudgetRowView key={row.category.id} row={row} />
+                  <BudgetRowView
+                    key={row.category.id}
+                    row={row}
+                    to={historyForCategory(row.category.id)}
+                  />
                 ))}
               </Card>
             ) : (

@@ -1,7 +1,7 @@
 -- Maple Jar: manuelle RLS-Prüfung für den SQL Editor.
 --
 -- Voraussetzungen:
---   * 0001_init.sql und 0002_keepalive.sql sind eingespielt, es gibt noch KEINEN Haushalt (frisches Projekt, vor dem ersten Verbinden).
+--   * 0001_init.sql, 0002_keepalive.sql und 0003_keepalive_heartbeat.sql sind eingespielt, es gibt noch KEINEN Haushalt (frisches Projekt, vor dem ersten Verbinden).
 --   * Die beiden Konten existieren (Authentication, Users).
 -- Das Skript läuft in einer Transaktion und endet mit ROLLBACK: nichts bleibt zurück.
 -- Bei Erfolg erscheint die Meldung "RLS-Pruefung bestanden". Jede fehlgeschlagene Erwartung bricht mit
@@ -75,8 +75,10 @@ begin
     $q$select public.setup_household('X', null, date '2027-01-01', date '2027-12-31', 'ECB', 'X', '#2C6CB0', 'de-DE')$q$,
     '42501', 'anon ruft setup_household (Recht entzogen)');
   perform pg_temp.expect_error($q$select public.join_household('X', '#2C6CB0', 'de-DE')$q$, '42501', 'anon ruft join_household (Recht entzogen)');
-  -- Einzige anonym erlaubte Funktion: keepalive() (0002), liefert 1 und liest keine Daten.
+  -- Einzige anonym erlaubte Funktion: keepalive() (0002/0003), liefert 1 und schreibt nur den Herzschlag.
   if public.keepalive() is distinct from 1 then raise exception 'FAIL: anon keepalive() liefert nicht 1'; end if;
+  perform pg_temp.expect_error('select * from public.keepalive_heartbeat', '42501', 'anon liest keepalive_heartbeat');
+  perform pg_temp.expect_error('update public.keepalive_heartbeat set beat_at = now()', '42501', 'anon schreibt keepalive_heartbeat');
   reset role;
 
   -- 2. Konto A, noch kein Mitglied

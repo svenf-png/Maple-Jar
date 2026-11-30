@@ -19,6 +19,7 @@ import { Avatar, Button, Card, ListRow, Segmented } from '../../ui';
 import { LogoutDialog, useLogoutTexts } from './LogoutDialog';
 import styles from './SettingsPage.module.css';
 import { SetupLinkCard } from './SetupLinkCard';
+import { SyncDiagnostics } from './SyncDiagnostics';
 
 export function SettingsPage() {
   const lang = useLang();
@@ -212,6 +213,7 @@ export function SettingsPage() {
           <ListRow title={t('settings.diagnostics.parked')} right={String(parked.length)} />
           <ListRow title={t('settings.diagnostics.waiting')} right={String(waiting)} />
           <ListRow title={t('settings.diagnostics.conflicts')} right={String(conflicts)} />
+          <SyncDiagnostics />
           {parked.map((p) => (
             <ListRow key={p.key} title={p.reason} right={p.seq === null ? '' : `#${p.seq}`} />
           ))}

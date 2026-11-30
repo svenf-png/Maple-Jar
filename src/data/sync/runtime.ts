@@ -7,7 +7,7 @@ import { todayIso } from '../today';
 import { getTransport } from '../transport-factory';
 import { onLocalChange } from '../write';
 import { runSync } from './cycle';
-import { classify } from './engine';
+import { describeFailure, deviceOfflineFailure } from './engine';
 import { catchUpRates } from './fx-catchup';
 import { createScheduler, type Scheduler } from './scheduler';
 import { dispatchSync, resetSyncState } from './status-store';
@@ -76,7 +76,10 @@ async function cycle(): Promise<void> {
   const transport = await getTransport();
   if (!transport) return;
   dispatchSync({ type: 'online', online: navigator.onLine });
-  if (!navigator.onLine) return;
+  if (!navigator.onLine) {
+    dispatchSync({ type: 'failure', problem: 'network', detail: deviceOfflineFailure(Date.now()) });
+    return;
+  }
   dispatchSync({ type: 'start' });
   try {
     await runSync(db, transport, { forceHousehold: !householdFetched });
@@ -84,7 +87,8 @@ async function cycle(): Promise<void> {
     dispatchSync({ type: 'success', at: Date.now() });
     await catchUpRates(db, fetchRate);
   } catch (err) {
-    dispatchSync({ type: 'failure', problem: classify(err) });
+    const detail = describeFailure(err, Date.now());
+    dispatchSync({ type: 'failure', problem: detail.problem, detail });
     return;
   }
   await autobook();

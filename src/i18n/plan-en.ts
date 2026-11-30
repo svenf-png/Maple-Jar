@@ -28,7 +28,7 @@ export const planEn: Record<PlanKey, string> = {
   'fixed.edit.title': 'Edit fixed cost',
   'income.new.title': 'New income',
   'income.edit.title': 'Edit income',
-  'donut.title': 'Share of income',
+  'donut.title': 'Spending by category',
   'conflict.title': 'Resolve conflict',
 
   // planning (B1)
@@ -169,19 +169,12 @@ export const planEn: Record<PlanKey, string> = {
   'overview.due.bookAllFailed': 'Not all fixed costs could be booked. Please try one by one.',
   'overview.due.showList': 'Show open fixed costs one by one',
   'overview.due.cancel': 'Cancel',
-  'donut.seg.fixed': 'Fixed costs',
-  'donut.seg.budget': 'Budgeted spending',
-  'donut.seg.other': 'Other spending',
-  'donut.seg.saving': 'Saving',
-  'donut.seg.free': 'Unallocated',
   'donut.part': '{label} {percent}%',
   'donut.pct': '{percent}%',
-  'donut.aria.normal': 'Share of income of {total}: {parts}.',
-  'donut.aria.noIncome': 'No income yet. Spending this month {total}: {parts}.',
-  'donut.aria.overflow': 'Spending of {total} is {over} above income: {parts}.',
-  'donut.overflow': 'Above income: {amount} ({percent}% of spending)',
-  'donut.noIncome': 'No income recorded yet. The ring shows your spending.',
-  'donut.addIncome': 'Add income',
+  'donut.aria': 'Spending by category, {total} in total: {parts}.',
+  'donut.rest': 'More',
+  'donut.left': '{amount} left',
+  'donut.over': '{amount} over budget',
   'fixed.badge': 'Fixed cost',
 
   // conflict (B3)
@@ -333,4 +326,11 @@ export const planEn: Record<PlanKey, string> = {
   'install.after': 'and choose “Add to Home Screen”.',
   'install.shareIcon': 'Share icon',
   'install.close': 'Dismiss hint',
+  // category totals (history)
+  'history.totals': 'Total by category',
+  'history.totalsList': 'Totals per category',
+  'history.entryCount': 'Entries: {count}',
+  'history.onlyCategory': '{name}, {amount}: show only this category',
+  'history.allCategories': 'All categories',
+  'budgets.showHistory': 'View in history',
 };

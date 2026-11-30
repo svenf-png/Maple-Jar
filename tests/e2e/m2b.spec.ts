@@ -142,7 +142,7 @@ test('Budget: ab 80 % und über 100 % Amber mit Icon und Text', async ({ page })
   await go(page, '#/budgets');
   await expect(page.getByText(/Budget um .* überschritten/)).toBeVisible();
   await go(page, '#/');
-  await expect(page.getByText('Über Budget')).toBeVisible();
+  await expect(page.getByText('Über Budget', { exact: true })).toBeVisible();
 });
 
 test('Löschen mit Rückgängig', async ({ page }) => {

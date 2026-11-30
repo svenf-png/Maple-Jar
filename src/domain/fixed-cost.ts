@@ -5,7 +5,7 @@ import { addDays, occurrences } from './schedule';
 
 // Fixkosten: Fälligkeiten, idempotente Buchung über deterministische Eintrags-ID, Autobook-Kandidaten.
 // Die ID-Ableitung ist asynchron (crypto.subtle). Alle Funktionen, die IDs brauchen, sind asynchron;
-// rein synchrone Verbraucher (z. B. income-split) bekommen die IDs vorberechnet als `OccurrenceIds`.
+// rein synchrone Verbraucher (z. B. projection) bekommen die IDs vorberechnet als `OccurrenceIds`.
 
 /** Autobook und „überfällig“ schauen höchstens so viele Tage zurück (heute eingeschlossen). */
 export const LOOKBACK_DAYS = 35;

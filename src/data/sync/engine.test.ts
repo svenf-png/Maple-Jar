@@ -1,5 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import { initialSyncState, reduceSync, type SyncState, statusOf } from './engine';
+import {
+  AuthError,
+  ForbiddenError,
+  NetworkError,
+  RateLimitError,
+  ServerError,
+} from '../remote/sync-transport';
+import {
+  describeFailure,
+  deviceOfflineFailure,
+  initialSyncState,
+  reduceSync,
+  type SyncState,
+  statusOf,
+} from './engine';
 import { createScheduler, type SchedulerEnv } from './scheduler';
 
 const base: SyncState = { ...initialSyncState };
@@ -54,6 +68,61 @@ describe('reduceSync / statusOf', () => {
     s = reduceSync(base, { type: 'failure', problem: 'server' });
     s = reduceSync(s, { type: 'success', at: 5 });
     expect(s).toMatchObject({ problem: null, lastSyncAt: 5, running: false });
+  });
+});
+
+describe('describeFailure', () => {
+  const tagged = <E extends { step: unknown }>(err: E, step: string): E => {
+    err.step = step;
+    return err;
+  };
+
+  it('Netzfehler: Schritt und Ursache (Zeitlimit oder gescheiterte Anfrage)', () => {
+    expect(describeFailure(tagged(new NetworkError('timeout'), 'push'), 7)).toEqual({
+      at: 7,
+      problem: 'network',
+      step: 'push',
+      cause: 'timeout',
+      status: null,
+    });
+    expect(describeFailure(tagged(new NetworkError(), 'refresh'), 7)).toMatchObject({
+      step: 'refresh',
+      cause: 'fetch',
+    });
+  });
+
+  it('HTTP-Fehler tragen den Statuscode', () => {
+    expect(describeFailure(tagged(new ServerError(502), 'pull'), 1)).toMatchObject({
+      problem: 'server',
+      cause: 'http',
+      status: 502,
+    });
+    expect(describeFailure(new ForbiddenError(), 1)).toMatchObject({ cause: 'http', status: 403 });
+    expect(describeFailure(new RateLimitError(), 1)).toMatchObject({ cause: 'http', status: 429 });
+    expect(describeFailure(new AuthError(), 1)).toMatchObject({ problem: 'auth', cause: 'auth' });
+  });
+
+  it('fremde Fehler: Ursache other, ohne Schritt', () => {
+    expect(describeFailure(new Error('x'), 1)).toEqual({
+      at: 1,
+      problem: 'server',
+      step: null,
+      cause: 'other',
+      status: null,
+    });
+  });
+
+  it('der Zustand merkt sich den letzten Fehler, auch nach Erfolg', () => {
+    let s = reduceSync(base, {
+      type: 'failure',
+      problem: 'network',
+      detail: deviceOfflineFailure(3),
+    });
+    expect(s.lastFailure).toMatchObject({ cause: 'deviceOffline', at: 3 });
+    expect(statusOf(s)).toEqual({ kind: 'offline', pending: 0 });
+    s = reduceSync(s, { type: 'success', at: 9 });
+    expect(s.problem).toBeNull();
+    expect(s.lastFailure?.at).toBe(3);
   });
 });
 

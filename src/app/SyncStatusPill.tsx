@@ -24,12 +24,17 @@ export function SyncStatusPill() {
       );
       break;
     case 'offline':
+      // Antippbar: startet sofort einen neuen Versuch, statt auf das 60-s-Intervall zu warten.
       content = (
-        <StatusPill variant="neutral" icon={WifiOffIcon}>
-          {status.pending > 0
-            ? t('status.offlinePending', { count: status.pending })
-            : t('status.offline')}
-        </StatusPill>
+        <button type="button" className={styles.hit} onClick={() => retrySync()} disabled={running}>
+          <StatusPill variant="neutral" icon={WifiOffIcon}>
+            {running
+              ? t('status.syncing')
+              : status.pending > 0
+                ? t('status.offlinePending', { count: status.pending })
+                : t('status.offline')}
+          </StatusPill>
+        </button>
       );
       break;
     case 'error':

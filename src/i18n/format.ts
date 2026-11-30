@@ -76,6 +76,17 @@ export function formatDate(
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(d);
 }
 
+/** Zeitpunkt mit Tag und Uhrzeit in der Zeitzone des Geräts (z. B. „30.11., 14:05“). */
+export function formatDateTime(ms: number, locale: Locale, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    ...(timeZone ? { timeZone } : {}),
+  }).format(new Date(ms));
+}
+
 /** `YYYY-MM-DD` als lokaler Kalendertag formatiert (ohne Zeitzonenverschiebung). */
 export function formatDay(
   isoDay: string,

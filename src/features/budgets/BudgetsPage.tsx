@@ -11,7 +11,7 @@ import { getLocale, t, useLang } from '../../i18n/t';
 import { WarnIcon } from '../../icons/ui-icons';
 import { Button, Card, CategoryTile, Dialog, TextField, useToast } from '../../ui';
 import { BudgetRowView } from '../shared/BudgetRowView';
-import { todayIso } from '../shared/helpers';
+import { historyForCategory, todayIso } from '../shared/helpers';
 import styles from './BudgetsPage.module.css';
 
 export function BudgetsPage() {
@@ -131,6 +131,11 @@ export function BudgetsPage() {
             </Button>
           </div>
         </form>
+        {editing ? (
+          <Link to={historyForCategory(editing.id)} className={styles.historyLink}>
+            {t('budgets.showHistory')}
+          </Link>
+        ) : null}
       </Dialog>
     </div>
   );
