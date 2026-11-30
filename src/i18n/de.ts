@@ -280,7 +280,7 @@ export const de = {
   'field.note': 'Notiz',
   'field.empty': 'leer',
   'detail.title': 'Eintrag',
-  'detail.back': 'Verlauf',
+  'detail.back': 'Zurück',
   'detail.edit': 'Bearbeiten',
   'detail.delete': 'Eintrag löschen',
   'detail.rate': '≈ {amount} · Kurs 1 € = {rate} vom {date}',

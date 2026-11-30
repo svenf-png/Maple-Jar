@@ -13,6 +13,7 @@ import { InfoIcon, TrashIcon, WarnIcon } from '../../icons/ui-icons';
 import { Button, Card, CategoryTile, ListRow, useToast } from '../../ui';
 import { useConflictDialog } from '../conflict/use-conflict-dialog';
 import { dayLabel, dayOfMs, memberName, todayIso } from '../shared/helpers';
+import { returnPath } from '../shared/return-path';
 import { activityText } from './ActivityFeed';
 import styles from './EntryDetailPage.module.css';
 
@@ -41,7 +42,7 @@ export function EntryDetailPage() {
   if (!entry) {
     return (
       <div className={styles.page}>
-        <Link to="/verlauf" className={styles.back}>
+        <Link to={returnPath()} className={styles.back}>
           {t('detail.back')}
         </Link>
         <p className={styles.muted}>{t('detail.notFound')}</p>
@@ -74,13 +75,13 @@ export function EntryDetailPage() {
         void restoreEntry(db, entry.id);
       },
     });
-    void navigate('/verlauf', { replace: true });
+    void navigate(returnPath(), { replace: true });
   }
 
   return (
     <div className={styles.page}>
       <div className={styles.bar}>
-        <Link to="/verlauf" className={styles.back}>
+        <Link to={returnPath()} className={styles.back}>
           {t('detail.back')}
         </Link>
         {!entry.deleted ? (
