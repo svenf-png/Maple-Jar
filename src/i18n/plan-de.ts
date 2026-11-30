@@ -334,6 +334,13 @@ export const planDe = {
   'install.after': 'und wähle „Zum Home-Bildschirm“.',
   'install.shareIcon': 'Teilen-Symbol',
   'install.close': 'Hinweis schließen',
+  // category totals (history)
+  'history.totals': 'Summe nach Kategorie',
+  'history.totalsList': 'Summen je Kategorie',
+  'history.entryCount': 'Einträge: {count}',
+  'history.onlyCategory': '{name}, {amount}: nur diese Kategorie anzeigen',
+  'history.allCategories': 'Alle Kategorien',
+  'budgets.showHistory': 'Im Verlauf ansehen',
 } as const;
 
 export type PlanKey = keyof typeof planDe;

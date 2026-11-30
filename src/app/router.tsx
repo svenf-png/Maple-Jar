@@ -38,7 +38,12 @@ function subPages(): RouteObject[] {
       '/eintrag/:id',
       async () => (await import('../features/history/EntryDetailPage')).EntryDetailPage,
     ),
-    page('/budgets', async () => (await import('../features/budgets/BudgetsPage')).BudgetsPage),
+    // Plan-Texte: Link „Im Verlauf ansehen“ im Budget-Dialog.
+    page(
+      '/budgets',
+      async () => (await import('../features/budgets/BudgetsPage')).BudgetsPage,
+      true,
+    ),
     page(
       '/kategorien',
       async () => (await import('../features/categories/CategoriesPage')).CategoriesPage,

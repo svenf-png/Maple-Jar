@@ -14,7 +14,7 @@ import { useMedia } from '../../platform/use-media';
 import { Card, ProgressBar } from '../../ui';
 import { BudgetRowView } from '../shared/BudgetRowView';
 import { EntryRow } from '../shared/EntryRow';
-import { todayIso } from '../shared/helpers';
+import { historyForCategory, todayIso } from '../shared/helpers';
 import { CoachMark } from './CoachMark';
 import { ConflictBanner } from './ConflictBanner';
 import { DueNext } from './DueNext';
@@ -231,7 +231,11 @@ export function OverviewPage() {
             {summary.rows.length > 0 ? (
               <Card className={styles.list}>
                 {summary.rows.slice(0, 5).map((row) => (
-                  <BudgetRowView key={row.category.id} row={row} />
+                  <BudgetRowView
+                    key={row.category.id}
+                    row={row}
+                    to={historyForCategory(row.category.id)}
+                  />
                 ))}
               </Card>
             ) : (

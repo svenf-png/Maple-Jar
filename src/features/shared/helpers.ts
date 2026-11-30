@@ -7,6 +7,13 @@ export { todayIso };
 export const memberName = (members: readonly HouseholdMember[], id: string): string =>
   members.find((m) => m.userId === id)?.displayName ?? '';
 
+/** Query-Parameter des Kategoriefilters im Verlauf: `#/verlauf?kategorie=<id>` ist verlinkbar. */
+export const CATEGORY_PARAM = 'kategorie';
+
+/** Pfad in den Verlauf, gefiltert auf eine Kategorie. */
+export const historyForCategory = (categoryId: string): string =>
+  `/verlauf?${CATEGORY_PARAM}=${encodeURIComponent(categoryId)}`;
+
 /** Dezimalzeichen der Sprache. */
 export const decimalSeparator = (locale: Locale): string => (locale === 'de-DE' ? ',' : '.');
 

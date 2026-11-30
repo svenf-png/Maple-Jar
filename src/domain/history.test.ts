@@ -5,6 +5,7 @@ import {
   type HistoryFilter,
   previousMonth,
   sortEntries,
+  totalsByCategory,
 } from './history';
 import { CAT_A, CAT_B, category, entry, ME, OTHER } from './test-data';
 
@@ -141,5 +142,62 @@ describe('sortEntries', () => {
     const list = [a, b, c];
     sortEntries(list, 'amount', 'asc', 'de-DE');
     expect(list.map((e) => e.id)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('totalsByCategory', () => {
+  const CAT_C = '00000000-0000-4000-8000-0000000000c3';
+
+  it('summiert je Kategorie in CAD-Minor, absteigend sortiert, ohne Gelöschtes', () => {
+    const result = totalsByCategory([
+      entry({ categoryId: CAT_B, amountMinor: 945 }),
+      entry({ categoryId: CAT_A, amountMinor: 8417 }),
+      entry({ categoryId: CAT_B, amountMinor: 1200 }),
+      entry({ categoryId: CAT_A, amountMinor: 3000 }),
+      entry({ categoryId: CAT_C, amountMinor: 5000, deleted: true }),
+    ]);
+    expect(result.rows).toEqual([
+      { categoryId: CAT_A, total: 11417n, count: 2, pct: 84 },
+      { categoryId: CAT_B, total: 2145n, count: 2, pct: 15 },
+    ]);
+    expect(result.total).toBe(13562n);
+    expect(result.count).toBe(4);
+  });
+
+  it('rechnet Fremdwährung über den gespeicherten Kurs um (wie die Tagessumme)', () => {
+    const items = [
+      entry({ categoryId: CAT_A, amountMinor: 1000, currency: 'EUR', fxRateMicro: 1_512_345 }),
+      entry({ categoryId: CAT_A, amountMinor: 333, currency: 'EUR', fxRateMicro: 1_500_001 }),
+    ];
+    const result = totalsByCategory(items);
+    // 1000 × 1,512345 = 1512,345 → 1512; 333 × 1,500001 = 499,50033 → 500
+    expect(result.rows).toEqual([{ categoryId: CAT_A, total: 2012n, count: 2, pct: 100 }]);
+    expect(result.total).toBe(groupByDay(items).reduce((s, g) => s + g.total, 0n));
+  });
+
+  it('Gleichstand nach Kategorie-ID, leere Eingabe ergibt null', () => {
+    const result = totalsByCategory([
+      entry({ categoryId: CAT_C, amountMinor: 500 }),
+      entry({ categoryId: CAT_A, amountMinor: 500 }),
+    ]);
+    expect(result.rows.map((r) => r.categoryId)).toEqual([CAT_A, CAT_C]);
+    expect(totalsByCategory([])).toEqual({ rows: [], total: 0n, count: 0 });
+  });
+
+  it('passt zum Kategoriefilter: eine Zeile mit der Summe der gefilterten Einträge', () => {
+    const items = [
+      entry({ categoryId: CAT_A, amountMinor: 2500, bookedOn: '2027-02-03' }),
+      entry({ categoryId: CAT_B, amountMinor: 700, bookedOn: '2027-02-04' }),
+      entry({ categoryId: CAT_A, amountMinor: 1500, bookedOn: '2027-01-20' }),
+    ];
+    const shown = filterEntries(
+      items,
+      cats,
+      { ...base, categoryId: CAT_A, period: 'month' },
+      '2027-02-18',
+    );
+    expect(totalsByCategory(shown).rows).toEqual([
+      { categoryId: CAT_A, total: 2500n, count: 1, pct: 100 },
+    ]);
   });
 });

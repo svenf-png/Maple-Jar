@@ -333,4 +333,11 @@ export const planEn: Record<PlanKey, string> = {
   'install.after': 'and choose “Add to Home Screen”.',
   'install.shareIcon': 'Share icon',
   'install.close': 'Dismiss hint',
+  // category totals (history)
+  'history.totals': 'Total by category',
+  'history.totalsList': 'Totals per category',
+  'history.entryCount': 'Entries: {count}',
+  'history.onlyCategory': '{name}, {amount}: show only this category',
+  'history.allCategories': 'All categories',
+  'budgets.showHistory': 'View in history',
 };

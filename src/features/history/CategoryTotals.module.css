@@ -1,0 +1,146 @@
+.muted {
+  color: var(--label2);
+  font-size: 13px;
+}
+/* Gefiltert: Summe der Kategorie groß. */
+.focus {
+  display: flex;
+  flex-direction: column;
+}
+.focusRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+.focusText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.focusName {
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focusAmount {
+  flex: none;
+  font-size: 22px;
+  font-weight: 700;
+}
+.clear {
+  appearance: none;
+  min-height: 44px;
+  border: 0;
+  border-top: 0.5px solid var(--sep);
+  background: transparent;
+  color: var(--acc);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+/* Ungefiltert: aufklappbare Liste. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border-radius: var(--r-field);
+  list-style: none;
+  font-size: 15px;
+  color: var(--label2);
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.summary::-webkit-details-marker {
+  display: none;
+}
+.summaryLabel {
+  flex: 1;
+  font-weight: 500;
+}
+.summary .num {
+  color: var(--label);
+  font-weight: 600;
+}
+.summary svg {
+  flex: none;
+  transition: transform 0.12s;
+}
+.details[open] .summary svg {
+  transform: rotate(180deg);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-bottom: 0.5px solid var(--sep);
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+li:last-child .row {
+  border-bottom: 0;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.amount {
+  flex: none;
+  min-width: 6em;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .row:hover,
+  .clear:hover,
+  .summary:hover {
+    background: var(--rowHover);
+  }
+}
+.row:active,
+.clear:active,
+.summary:active {
+  background: var(--fillActive);
+}
+.row:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .clear,
+  .summary,
+  .summary svg {
+    transition: none;
+  }
+}
+.nowrap {
+  white-space: nowrap;
+}

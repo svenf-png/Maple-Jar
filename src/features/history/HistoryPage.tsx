@@ -1,19 +1,21 @@
 import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import { deleteEntry, restoreEntry } from '../../data/actions';
 import { db } from '../../data/db';
 import { usePendingRows } from '../../data/pending';
 import { useCategories, useEntries } from '../../data/repos';
 import { useReadySession } from '../../data/use-session';
-import { filterEntries, groupByDay, type Period } from '../../domain/history';
+import { filterEntries, groupByDay, type Period, totalsByCategory } from '../../domain/history';
 import { formatMoney } from '../../i18n/format';
 import { getLocale, t, useLang } from '../../i18n/t';
 import { ChevronRightIcon, SearchIcon } from '../../icons/ui-icons';
 import { useMedia } from '../../platform/use-media';
 import { Card, Segmented, SwipeRow, useToast } from '../../ui';
 import { EntryRow } from '../shared/EntryRow';
-import { dayLabel, todayIso } from '../shared/helpers';
+import { CATEGORY_PARAM, dayLabel, todayIso } from '../shared/helpers';
 import { ActivityFeed } from './ActivityFeed';
+import { CategoryTotals } from './CategoryTotals';
 import styles from './HistoryPage.module.css';
 
 // Tabelle nur für Desktop: nicht im initialen Bundle.
@@ -44,7 +46,19 @@ export function HistoryPage() {
   const entries = useEntries();
   const [tab, setTab] = useState<Tab>('entries');
   const [query, setQuery] = useState('');
-  const [categoryId, setCategoryId] = useState('');
+  // Kategoriefilter steht in der URL (`#/verlauf?kategorie=<id>`), damit Übersicht und Budgets darauf verlinken.
+  // useLocation/useNavigate statt useSearchParams: hält zusätzlichen Router-Code aus dem initialen Bundle.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = new URLSearchParams(location.search);
+  const categoryParam = params.get(CATEGORY_PARAM) ?? '';
+  const categoryId = categories.some((c) => c.id === categoryParam) ? categoryParam : '';
+  const setCategoryId = (id: string) => {
+    if (id) params.set(CATEGORY_PARAM, id);
+    else params.delete(CATEGORY_PARAM);
+    const search = params.toString();
+    void navigate({ search: search ? `?${search}` : '' }, { replace: true });
+  };
   const [personId, setPersonId] = useState('');
   const [period, setPeriod] = useState<Period>('month');
   const today = todayIso();
@@ -60,6 +74,7 @@ export function HistoryPage() {
     [entries, categories, query, categoryId, personId, period, today],
   );
   const groups = useMemo(() => groupByDay(filtered), [filtered]);
+  const totals = useMemo(() => totalsByCategory(filtered), [filtered]);
   const byId = new Map(categories.map((c) => [c.id, c]));
 
   async function remove(id: string) {
@@ -124,7 +139,7 @@ export function HistoryPage() {
                 >
                   <option value="">{t('history.filter.category')}</option>
                   {categories
-                    .filter((c) => !c.deleted)
+                    .filter((c) => !c.deleted || c.id === categoryId)
                     .map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -146,6 +161,15 @@ export function HistoryPage() {
                   ))}
                 </select>
               </FilterChip>
+            </div>
+            <div className={styles.narrow}>
+              <CategoryTotals
+                totals={totals}
+                byId={byId}
+                selectedId={categoryId}
+                periodLabel={t(`history.period.${period}`)}
+                onSelect={setCategoryId}
+              />
             </div>
             {groups.length === 0 ? (
               <p className={styles.empty}>{t('history.empty')}</p>
