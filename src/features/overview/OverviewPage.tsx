@@ -22,6 +22,7 @@ import { Card, ProgressBar } from '../../ui';
 import { BudgetRowView } from '../shared/BudgetRowView';
 import { EntryRow } from '../shared/EntryRow';
 import { historyForCategory, todayIso } from '../shared/helpers';
+import { useRememberReturnPath } from '../shared/return-path';
 import { CategoryDonutChart, CategoryLegend } from './CategoryDonut';
 import { CoachMark } from './CoachMark';
 import { ConflictBanner } from './ConflictBanner';
@@ -68,6 +69,7 @@ function IncomeRow({ income, locale }: { income: MonthIncome; locale: Locale }) 
 
 export function OverviewPage() {
   useLang();
+  useRememberReturnPath();
   const locale = getLocale();
   const desktop = useMedia('(min-width: 1024px)');
   const { household } = useReadySession();

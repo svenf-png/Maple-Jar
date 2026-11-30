@@ -86,3 +86,42 @@ test('Budgets: Dialog verlinkt in den gefilterten Verlauf', async ({ page }) => 
   await expect(page).toHaveURL(/#\/verlauf\?kategorie=[\w-]+$/);
   await expect(page.getByRole('region', { name: 'Summe nach Kategorie' })).toContainText('52,50');
 });
+
+test('Zurück aus einem Eintrag behält Kategorie und Zeitraum, auch nach dem Bearbeiten', async ({
+  page,
+}) => {
+  await ready(page);
+  await go(page, '#/');
+  await page
+    .getByRole('region', { name: 'Budgets' })
+    .getByRole('link', { name: /Lebensmittel/ })
+    .click();
+  await page.getByLabel('Zeitraum', { exact: true }).selectOption('all');
+  await expect(page).toHaveURL(/kategorie=[\w-]+.*zeitraum=all|zeitraum=all.*kategorie=[\w-]+/);
+  const filtered = page.url();
+
+  await entryLink(page, /Supermarkt A/).click();
+  await page.getByRole('link', { name: 'Bearbeiten' }).click();
+  await page.getByLabel('Händler oder Notiz (optional)').fill('Supermarkt C');
+  await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+  await expect(page).toHaveURL(/#\/eintrag\/[\w-]+$/);
+  await page.getByRole('link', { name: 'Zurück' }).click();
+
+  expect(page.url()).toBe(filtered);
+  await expect(page.getByLabel('Zeitraum', { exact: true })).toHaveValue('all');
+  await expect(page.getByLabel('Kategorie', { exact: true })).not.toHaveValue('');
+  await expect(entryLink(page, /Supermarkt C/)).toBeVisible();
+  await expect(entryLink(page, /Café B/)).toHaveCount(0);
+});
+
+test('Zurück aus einem Eintrag der Übersicht führt in die Übersicht', async ({ page }) => {
+  await ready(page);
+  await go(page, '#/');
+  await expect(overviewHeading(page)).toBeVisible();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Café B/ })
+    .click();
+  await page.getByRole('link', { name: 'Zurück' }).click();
+  await expect(overviewHeading(page)).toBeVisible();
+});

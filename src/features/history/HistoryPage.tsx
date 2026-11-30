@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { PageHeader } from '../../app/PageHeader';
 import { deleteEntry, restoreEntry } from '../../data/actions';
@@ -13,17 +13,17 @@ import { ChevronRightIcon, SearchIcon } from '../../icons/ui-icons';
 import { useMedia } from '../../platform/use-media';
 import { Card, Segmented, SwipeRow, useToast } from '../../ui';
 import { EntryRow } from '../shared/EntryRow';
-import { CATEGORY_PARAM, dayLabel, todayIso } from '../shared/helpers';
+import { dayLabel, todayIso } from '../shared/helpers';
+import { useRememberReturnPath } from '../shared/return-path';
 import { ActivityFeed } from './ActivityFeed';
 import { CategoryTotals } from './CategoryTotals';
 import styles from './HistoryPage.module.css';
+import { type HistoryFilters, parseHistoryParams, withHistoryParam } from './history-params';
 
 // Tabelle nur für Desktop: nicht im initialen Bundle.
 const HistoryTable = lazy(async () => ({
   default: (await import('./HistoryTable')).HistoryTable,
 }));
-
-type Tab = 'entries' | 'activity';
 
 /** Filter-Chip: gefüllt, wenn ein Filter aktiv ist, sonst umrandet. Das Auswahlfeld bleibt ein natives `select`. */
 function FilterChip({ active, children }: { active: boolean; children: ReactNode }) {
@@ -44,23 +44,23 @@ export function HistoryPage() {
   const pendingRows = usePendingRows();
   const categories = useCategories();
   const entries = useEntries();
-  const [tab, setTab] = useState<Tab>('entries');
-  const [query, setQuery] = useState('');
-  // Kategoriefilter steht in der URL (`#/verlauf?kategorie=<id>`), damit Übersicht und Budgets darauf verlinken.
-  // useLocation/useNavigate statt useSearchParams: hält zusätzlichen Router-Code aus dem initialen Bundle.
+  // Alle Filter stehen in der URL (`#/verlauf?kategorie=<id>&zeitraum=…`): verlinkbar, und Zurück aus einem Eintrag
+  // stellt sie wieder her. useLocation/useNavigate statt useSearchParams: hält Router-Code aus dem initialen Bundle.
   const location = useLocation();
   const navigate = useNavigate();
-  const params = new URLSearchParams(location.search);
-  const categoryParam = params.get(CATEGORY_PARAM) ?? '';
-  const categoryId = categories.some((c) => c.id === categoryParam) ? categoryParam : '';
-  const setCategoryId = (id: string) => {
-    if (id) params.set(CATEGORY_PARAM, id);
-    else params.delete(CATEGORY_PARAM);
-    const search = params.toString();
-    void navigate({ search: search ? `?${search}` : '' }, { replace: true });
-  };
-  const [personId, setPersonId] = useState('');
-  const [period, setPeriod] = useState<Period>('month');
+  useRememberReturnPath();
+  const filters = parseHistoryParams(location.search);
+  const { tab, query, personId, period } = filters;
+  const categoryId = categories.some((c) => c.id === filters.categoryId) ? filters.categoryId : '';
+  const setFilter =
+    <K extends keyof HistoryFilters>(key: K) =>
+    (value: HistoryFilters[K]) =>
+      void navigate({ search: withHistoryParam(location.search, key, value) }, { replace: true });
+  const setTab = setFilter('tab');
+  const setQuery = setFilter('query');
+  const setCategoryId = setFilter('categoryId');
+  const setPersonId = setFilter('personId');
+  const setPeriod = setFilter('period');
   const today = todayIso();
 
   const filtered = useMemo(

@@ -279,7 +279,7 @@ export const en: Record<MessageKey, string> = {
   'field.note': 'Note',
   'field.empty': 'empty',
   'detail.title': 'Entry',
-  'detail.back': 'History',
+  'detail.back': 'Back',
   'detail.edit': 'Edit',
   'detail.delete': 'Delete entry',
   'detail.rate': '≈ {amount} · rate €1 = {rate} on {date}',
