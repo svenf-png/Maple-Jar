@@ -1,5 +1,3 @@
-import type { IncomeSplit, SplitKind } from '../../domain/income-split';
-
 export interface Dash {
   /** Länge des Bogens entlang des Umfangs. */
   len: number;
@@ -24,20 +22,3 @@ export function donutDashes(values: readonly number[], circumference: number, ga
     return dash;
   });
 }
-
-export interface LegendRow {
-  kind: SplitKind;
-  cadMinor: bigint;
-  percent: number;
-}
-
-/** Legendenzeilen: nur Segmente mit Betrag, in der Reihenfolge des Rings. */
-export function legendRows(split: IncomeSplit): LegendRow[] {
-  return split.segments
-    .filter((s) => s.cadMinor > 0n)
-    .map((s) => ({ kind: s.kind, cadMinor: s.cadMinor, percent: s.percent }));
-}
-
-/** Gibt es in diesem Monat überhaupt etwas zu zeigen? */
-export const hasSplitData = (split: IncomeSplit): boolean =>
-  split.incomeCadMinor > 0n || split.expensesCadMinor > 0n;

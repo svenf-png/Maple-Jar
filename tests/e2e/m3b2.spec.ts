@@ -3,6 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { todayIso } from '../../src/data/today';
 import { addDays } from '../../src/domain/schedule';
 import {
+  captureEntry,
   connectE2e,
   go,
   historyItems,
@@ -68,8 +69,6 @@ async function start(page: Page) {
   await connectE2e(page, 'empty');
   await setupHousehold(page);
 }
-
-const legend = (page: Page) => page.getByRole('list').filter({ has: page.locator('[data-kind]') });
 
 test('Fixkosten: fällig, per Tipp buchen, Verlauf mit Kennzeichnung, Budget steigt, Rückgängig', async ({
   page,
@@ -159,32 +158,32 @@ test('Sparziele: Karte mit Fortschritt und Status, Link zum Detail', async ({ pa
   await expect(page).toHaveURL(/#\/ziel\/[0-9a-f-]+$/);
 });
 
-test('Donut: Einnahme ändert Segmente und Legende, Sonderfälle', async ({ page }) => {
+test('Donut: Ausgaben nach Kategorie, Legende mit Rest bzw. Überschreitung des Budgets', async ({
+  page,
+}) => {
   await start(page);
-  // keine Einnahmen, aber Ausgaben: Hinweis statt Anteil
-  await fixed(page, 40000);
-  await expect(page.getByText('Noch keine Einnahmen erfasst')).toBeVisible();
-  await expect(page.getByRole('img', { name: /Noch keine Einnahmen/ })).toBeVisible();
-  await expect(page.locator('[data-kind="free"]')).toHaveCount(0);
+  await seed(page, 'budget', { month: today, limit: 10000 });
+  await captureEntry(page, { amount: '60', category: 'Lebensmittel' });
+  await captureEntry(page, { amount: '40', category: 'Restaurant und Café' });
+  await go(page, '#/');
+  await expect(
+    page.getByRole('img', {
+      name: /^Ausgaben nach Kategorie, insgesamt .*: Lebensmittel 60 %, Restaurant und Café 40 %\.$/,
+    }),
+  ).toBeVisible();
+  const row = (name: string) => page.locator('[data-category]').filter({ hasText: name });
+  await expect(row('Lebensmittel')).toContainText('60 %');
+  await expect(row('Lebensmittel')).toContainText(/noch 40,00.*übrig/);
+  // Ohne Budget: Anteil, aber keine Budgetangabe.
+  await expect(row('Restaurant und Café')).toContainText('40 %');
+  await expect(row('Restaurant und Café')).not.toContainText(/übrig|Budget/);
+  await expect(page.getByText(/Einnahmen|Einkommen/)).toHaveCount(0);
 
-  // normaler Fall
-  await income(page, 200000);
-  const donut = page.getByRole('img', { name: /Anteil am Einkommen von/ });
-  await expect(donut).toBeVisible();
-  await expect(page.locator('[data-kind="free"]')).toHaveCount(1);
-  await expect(page.locator('[data-kind="fixed"]')).toContainText('20 %');
-  const before = await legend(page).innerText();
-
-  await income(page, 200000, 'Einnahme B');
-  await expect(page.locator('[data-kind="fixed"]')).toContainText('10 %');
-  expect(await legend(page).innerText()).not.toBe(before);
-
-  // Überlauf: Ausgaben über den Einnahmen, Amber mit Icon und Text
-  await fixed(page, 900000, { name: 'Streaming-Abo B' });
-  const over = page.locator('[data-kind="overflow"]');
-  await expect(over).toContainText('Über den Einnahmen');
-  await expect(over.locator('svg')).toHaveCount(1);
-  await expect(page.getByRole('img', { name: /über den Einnahmen/ })).toBeVisible();
+  // Überschreitung: Amber mit Icon und Text
+  await captureEntry(page, { amount: '50', category: 'Lebensmittel' });
+  await go(page, '#/');
+  await expect(row('Lebensmittel')).toContainText(/10,00.*über Budget/);
+  await expect(row('Lebensmittel').locator('svg')).toHaveCount(1);
 });
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -194,6 +193,8 @@ for (const scheme of ['light', 'dark'] as const) {
     test('Donut, Fälligkeiten, Sparziele und Buchen-Sheet ohne Verstöße', async ({ page }) => {
       await start(page);
       await seed(page, 'budget', { month: today, limit: 50000 });
+      await captureEntry(page, { amount: '12', category: 'Lebensmittel' });
+      await go(page, '#/');
       await income(page, 400000);
       await fixed(page, 1500);
       await fixed(page, 2000, {
@@ -211,7 +212,7 @@ for (const scheme of ['light', 'dark'] as const) {
         startsOn: addDays(today, -90),
         targetDate: addDays(today, 90),
       });
-      await expect(page.getByRole('img', { name: /Anteil am Einkommen von/ })).toBeVisible();
+      await expect(page.getByRole('img', { name: /Ausgaben nach Kategorie/ })).toBeVisible();
       await expect(page.getByRole('button', { name: /Streaming-Abo B/ })).toBeVisible();
       await expect(page.getByRole('link', { name: /Sparziel A/ })).toBeVisible();
       const scan = async () => {

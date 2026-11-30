@@ -17,14 +17,14 @@ Gebaut wird eine offline-fähige PWA als gemeinsames Haushaltsbuch für zwei Per
 - **Logik im Design:** Budgets laufen pro Kalendermonat, die Gesamtsumme ergibt sich aus den Kategoriebudgets. „Pro Tag möglich“ = Rest geteilt durch verbleibende Tage. Projektion = Einnahmen minus Fixkosten minus Sparraten minus variable Ausgaben (Durchschnitt der letzten 3 Monate). Sparziele zeigen die nötige Rate pro Monat und „hinter Plan“ gemessen an einem linearen Plan. Fixkosten erscheinen auch im Verlauf als Einträge. Szenarien haben „Als Budgets übernehmen“.
 - **Screens, die entfallen oder sich ändern:** Alle Scan-Screens (Kamera, Erkennung, Korrektur, Fehler) entfallen. Das Eintragsdetail zeigt statt Belegfoto die Änderungshistorie. Der Login-Screen wird zum „Verbinden“-Screen (Projekt-URL, öffentlicher Schlüssel, Benutzername und Passwort statt E-Mail und Passwort). Im Erfassen-Sheet entfällt der Scan-Knopf.
 
-### Kreisdiagramm „Anteil am Einkommen“ auf der Übersicht
+### Kreisdiagramm „Ausgaben nach Kategorie“ auf der Übersicht
 
-- **Ort:** In der Hero-Karte „Noch verfügbar“, als kleiner Donut (ca. 96 px) rechts neben dem Hero-Betrag, darunter eine kompakte Legende mit Betrag und Prozent je Segment.
-- **Ganzer Kreis = Einnahmen des laufenden Monats** in CAD (geplante Einnahmen gelten am Stichtag als eingegangen, Frage 3).
-- **Segmente:** Fixkosten · Budget-Ausgaben (Kategorien mit Budget) · Andere Ausgaben (Kategorien ohne Budget) · Sparen (Beiträge zu Sparzielen plus als „Sparen“ markierte Fixkosten, Frage 2) · Frei (Rest, in Spurfarbe `--fill`).
-- **Sonderfälle:** Noch keine Einnahmen: Kreis = Summe der Ausgaben mit Hinweistext. Ausgaben über dem Einkommen: Kreis wird auf die Ausgaben skaliert, der Überlauf erscheint als Amber-Segment mit Icon und Text (kein Rot).
-- **Darstellung:** eigene SVG-Komponente `DonutChart`. Segmentfarben aus Tokens, nie `--acc`, Amber nur für den Überlauf, Helligkeitsunterschied zwischen Nachbarn. Farbwahl bei der Umsetzung mit dem dataviz-Skill und Kontrast-Test. `role="img"` mit `aria-label` als Satz, Legende als echte Liste, `prefers-reduced-motion` respektiert.
-- **Logik:** `src/domain/income-split.ts` (rein, getestet: Normalfall, keine Einnahmen, Überlauf, EUR, Rundung auf genau 100 %).
+- **Ort:** In der Hero-Karte „Budget übrig“, als kleiner Donut (ca. 96 px) rechts neben dem Hero-Betrag, darunter eine kompakte Legende. Ohne Budgets eine eigene Karte mit Titel, Donut und Legende.
+- **Ganzer Kreis = Ausgaben des laufenden Monats** in CAD (alle Einträge inklusive gebuchter Fixkosten, wie `spentIn`).
+- **Segmente:** eine je Kategorie mit Ausgaben, in der Kategoriefarbe aus den Daten, absteigend nach Betrag. Höchstens 6 Segmente; Anteile unter 3 %, ab der sechsten Kategorie sowie gelöschte oder unbekannte Kategorien landen in „Weitere“ (neutrale Tokenfarbe), außer es bliebe nur eine einzelne Kategorie darin.
+- **Legende:** je Segment Name, Betrag und Anteil. Kategorien mit Budget zeigen „noch X übrig“ bzw. Amber + Icon + „X über Budget“ (nie Rot); Kategorien ohne Budget und „Weitere“ zeigen keine Budgetangabe.
+- **Darstellung:** eigene SVG-Komponente `DonutChart`, nie `--acc`. `role="img"` mit `aria-label` als Satz, Legende als echte Liste, `prefers-reduced-motion` respektiert.
+- **Logik:** `src/domain/category-split.ts` (rein, getestet: Anteile auf genau 100 %, Rest/Überschreitung, Zusammenfassen zu „Weitere“).
 
 ---
 
@@ -198,7 +198,7 @@ Es gibt in M2 keinen Live-Kanal (Realtime ist später optional). Änderungen ers
 │   │   ├── fx.ts           #   Kursauswahl, Provisorium
 │   │   ├── schedule.ts     #   Wiederholungen (once/week/month/year, Monatsende)
 │   │   ├── budget.ts       #   Monatsstand, 80-%-/Überschreitungs-Status, pro Tag möglich
-│   │   ├── income-split.ts #   Kreisdiagramm: Einnahmen → Fix / Budget / Andere / Sparen / Frei
+│   │   ├── category-split.ts # Kreisdiagramm: Monatsausgaben je Kategorie, Rest bis Budget
 │   │   ├── goals.ts        #   Stand, nötige Rate, Plan-Abweichung, erreicht
 │   │   ├── projection.ts   #   Ist + Prognose kumuliert bis Zeitraumende
 │   │   ├── scenario.ts     #   Regler pro Kategorie, Extras, Differenz Basis/Szenario

@@ -28,7 +28,7 @@ export const planDe = {
   'fixed.edit.title': 'Fixkosten bearbeiten',
   'income.new.title': 'Neue Einnahme',
   'income.edit.title': 'Einnahme bearbeiten',
-  'donut.title': 'Anteil am Einkommen',
+  'donut.title': 'Ausgaben nach Kategorie',
   'conflict.title': 'Konflikt lösen',
 
   // planning (B1)
@@ -170,19 +170,12 @@ export const planDe = {
   'overview.due.bookAllFailed': 'Nicht alle Fixkosten ließen sich buchen. Bitte einzeln versuchen.',
   'overview.due.showList': 'Offene Fixkosten einzeln anzeigen',
   'overview.due.cancel': 'Abbrechen',
-  'donut.seg.fixed': 'Fixkosten',
-  'donut.seg.budget': 'Budget-Ausgaben',
-  'donut.seg.other': 'Andere Ausgaben',
-  'donut.seg.saving': 'Sparen',
-  'donut.seg.free': 'Unverplant',
   'donut.part': '{label} {percent} %',
   'donut.pct': '{percent} %',
-  'donut.aria.normal': 'Anteil am Einkommen von {total}: {parts}.',
-  'donut.aria.noIncome': 'Noch keine Einnahmen. Ausgaben dieses Monats {total}: {parts}.',
-  'donut.aria.overflow': 'Ausgaben von {total} liegen {over} über den Einnahmen: {parts}.',
-  'donut.overflow': 'Über den Einnahmen: {amount} ({percent} % der Ausgaben)',
-  'donut.noIncome': 'Noch keine Einnahmen erfasst. Der Kreis zeigt deine Ausgaben.',
-  'donut.addIncome': 'Einnahme hinzufügen',
+  'donut.aria': 'Ausgaben nach Kategorie, insgesamt {total}: {parts}.',
+  'donut.rest': 'Weitere',
+  'donut.left': 'noch {amount} übrig',
+  'donut.over': '{amount} über Budget',
   'fixed.badge': 'Fixkosten',
 
   // conflict (B3)
