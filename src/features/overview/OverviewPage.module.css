@@ -112,6 +112,10 @@
   font-size: 17px;
   white-space: nowrap;
 }
+.subline {
+  font-size: 13px;
+  color: var(--label2);
+}
 .perDay.rowBetween {
   flex-direction: row;
   align-items: baseline;

@@ -15,3 +15,12 @@
     }
   }
 }
+.centerValue {
+  fill: var(--label);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.centerCaption {
+  fill: var(--label2);
+  font-size: 9px;
+}
