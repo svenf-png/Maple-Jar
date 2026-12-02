@@ -19,9 +19,10 @@ test('Übersicht: Ausgabe ohne Budget belastet das Monatsbudget nicht', async ({
   await expect(hero.getByText('Im Plan')).toBeVisible();
   await expect(hero.getByText('Über Budget')).toHaveCount(0);
   await expect(hero.getByText(/^0 von .*150.* ausgegeben$/)).toBeVisible();
-  await expect(hero.getByText('Ohne Budget', { exact: true })).toBeVisible();
-  // Der Betrag steht auch in der Kategorie-Legende; die Zeile „Ohne Budget“ ist das <strong> daneben.
+  await expect(hero.getByText('Ausgegeben gesamt', { exact: true })).toBeVisible();
+  // Der Betrag steht auch in der Kategorie-Legende; die Gesamtzeile ist das <strong> daneben.
   await expect(hero.locator('strong', { hasText: '123,00 CA$' })).toBeVisible();
+  await expect(hero.getByText(/^0,00\sCA\$ mit Budget · 123,00\sCA\$ ohne Budget$/)).toBeVisible();
 });
 
 test.describe('Übersicht Desktop-Breite', { tag: '@desktop' }, () => {

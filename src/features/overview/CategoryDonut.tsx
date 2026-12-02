@@ -1,5 +1,5 @@
 import type { CategoryShare, CategorySplit } from '../../domain/category-split';
-import { formatMoney } from '../../i18n/format';
+import { formatCompact, formatMoney } from '../../i18n/format';
 import { getLocale, t } from '../../i18n/t';
 import { WarnIcon } from '../../icons/ui-icons';
 import styles from './CategoryDonut.module.css';
@@ -12,7 +12,8 @@ const nameOf = (s: CategoryShare) => s.category?.name ?? t('donut.rest');
 const keyOf = (s: CategoryShare) => s.category?.id ?? 'rest';
 const money = (minor: bigint) => formatMoney(minor, 'CAD', getLocale());
 
-export function CategoryDonutChart({ split }: { split: CategorySplit }) {
+/** Ring mit der Gesamtsumme des Monats (`total`, alle verbuchten Ausgaben) in der Mitte. */
+export function CategoryDonutChart({ split, total }: { split: CategorySplit; total: bigint }) {
   const parts = split.shares
     .map((s) => t('donut.part', { label: nameOf(s), percent: s.percent }))
     .join(', ');
@@ -23,7 +24,8 @@ export function CategoryDonutChart({ split }: { split: CategorySplit }) {
         color: s.category?.color ?? REST_COLOR,
         value: Number(s.spent),
       }))}
-      label={t('donut.aria', { total: money(split.totalCadMinor), parts })}
+      label={t('donut.aria', { total: money(total), parts })}
+      center={{ value: formatCompact(total, getLocale()), caption: t('overview.donutCenter') }}
     />
   );
 }

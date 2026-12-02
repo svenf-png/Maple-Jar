@@ -67,6 +67,8 @@ export interface MonthSummary {
   totalSpent: bigint;
   /** Ausgaben des Monats in Kategorien ohne Limit; belasten kein Budget. */
   unbudgetedSpent: bigint;
+  /** Alle verbuchten Ausgaben des Monats (`totalSpent + unbudgetedSpent`). */
+  monthSpent: bigint;
   remaining: bigint;
   daysLeft: number;
   /** Pro Tag möglich (abgerundet, nie negativ). */
@@ -121,7 +123,8 @@ export function monthSummary(input: {
     rows.push({ category, spent, limit, status });
   }
   rows.sort((a, b) => b.status.pct - a.status.pct || a.category.sort - b.category.sort);
-  const unbudgetedSpent = spentIn(entries, month) - totalSpent;
+  const monthSpent = spentIn(entries, month);
+  const unbudgetedSpent = monthSpent - totalSpent;
   const remaining = totalLimit - totalSpent;
   const daysLeft = monthOf(today) === month ? daysLeftInMonth(today) : 1;
   const perDay = remaining > 0n ? remaining / BigInt(daysLeft) : 0n;
@@ -134,6 +137,7 @@ export function monthSummary(input: {
     totalLimit,
     totalSpent,
     unbudgetedSpent,
+    monthSpent,
     remaining,
     daysLeft,
     perDay,

@@ -95,6 +95,7 @@ describe('monthSummary', () => {
     expect(s.totalLimit).toBe(35_000n);
     expect(s.totalSpent).toBe(11_000n);
     expect(s.unbudgetedSpent).toBe(1_000n);
+    expect(s.monthSpent).toBe(12_000n);
     expect(s.remaining).toBe(24_000n);
     expect(s.daysLeft).toBe(11);
     expect(s.perDay).toBe(2_181n);

@@ -3,7 +3,7 @@ import { PageHeader } from '../../app/PageHeader';
 import { usePendingRows } from '../../data/pending';
 import { useBudgets, useCategories, useEntries, useFixedCosts, useIncomes } from '../../data/repos';
 import { useReadySession } from '../../data/use-session';
-import { monthSummary } from '../../domain/budget';
+import { type MonthSummary, monthSummary } from '../../domain/budget';
 import { categorySplit } from '../../domain/category-split';
 import { monthOf } from '../../domain/model';
 import { type MonthIncome, monthIncome } from '../../domain/month-income';
@@ -63,6 +63,27 @@ function IncomeRow({ income, locale }: { income: MonthIncome; locale: Locale }) 
       <span className={`${styles.muted} num`}>
         {income.approximate ? formatApprox(text) : text}
       </span>
+    </div>
+  );
+}
+
+/** Alle verbuchten Ausgaben des Monats; darunter die Aufteilung mit/ohne Budget, sobald es Ausgaben ohne Budget gibt. */
+function TotalSpentRow({ summary, locale }: { summary: MonthSummary; locale: Locale }) {
+  if (summary.monthSpent <= 0n) return null;
+  return (
+    <div className={styles.perDay}>
+      <div className={styles.rowBetween}>
+        <span className={styles.muted}>{t('overview.totalSpent')}</span>
+        <strong className="num">{formatMoney(summary.monthSpent, 'CAD', locale)}</strong>
+      </div>
+      {summary.unbudgetedSpent !== 0n ? (
+        <span className={`${styles.subline} num`}>
+          {t('overview.totalSplit', {
+            budgeted: formatMoney(summary.totalSpent, 'CAD', locale),
+            unbudgeted: formatMoney(summary.unbudgetedSpent, 'CAD', locale),
+          })}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -156,7 +177,7 @@ export function OverviewPage() {
                   locale={locale}
                   className={`${styles.big} ${showSplit ? styles.bigWithChart : ''}`}
                 />
-                {showSplit ? <CategoryDonutChart split={split} /> : null}
+                {showSplit ? <CategoryDonutChart split={split} total={summary.monthSpent} /> : null}
               </div>
               <ProgressBar
                 value={pct}
@@ -181,15 +202,8 @@ export function OverviewPage() {
                 <span className={styles.muted}>{t('overview.perDay')}</span>
                 <strong className="num">{formatMoney(summary.perDay, 'CAD', locale)}</strong>
               </div>
-              {summary.unbudgetedSpent > 0n ? (
-                <div className={`${styles.perDay} ${styles.rowBetween}`}>
-                  <span className={styles.muted}>{t('overview.unbudgeted')}</span>
-                  <strong className="num">
-                    {formatMoney(summary.unbudgetedSpent, 'CAD', locale)}
-                  </strong>
-                </div>
-              ) : null}
               <IncomeRow income={income} locale={locale} />
+              <TotalSpentRow summary={summary} locale={locale} />
               {showSplit ? (
                 <div className={styles.perDay}>
                   <span className={styles.muted}>{t('donut.title')}</span>
@@ -203,7 +217,7 @@ export function OverviewPage() {
             <section className={styles.hero} aria-label={t('donut.title')}>
               <div className={styles.heroMain}>
                 <span className={styles.donutTitle}>{t('donut.title')}</span>
-                <CategoryDonutChart split={split} />
+                <CategoryDonutChart split={split} total={summary.monthSpent} />
               </div>
               <CategoryLegend split={split} />
               <IncomeRow income={income} locale={locale} />
